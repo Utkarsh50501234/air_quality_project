@@ -1,0 +1,12 @@
+{
+    "model": "RandomForestRegressor",
+    "target": "Next-day PM2.5",
+    "features_count": 18,
+    "test_records": 9263,
+    "mae": 12.060239866591731,
+    "rmse": 20.031331342206535,
+    "r2": 0.7734101188160767,
+    "baseline_mae": 11.1515405376228,
+    "baseline_rmse": 21.20639528420651,
+    "baseline_r2": 0.7460462753653481
+}

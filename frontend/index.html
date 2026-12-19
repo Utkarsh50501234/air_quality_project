@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Urban Air Quality Pattern and Risk Analyzer</title>
+  
+  <!-- Modern Typography: Google Fonts (Outfit & Inter) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+  
+  <!-- Chart.js 4 -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  
+  <link rel="stylesheet" href="/static/css/styles.css?v=white-sky-blue-clean">
+</head>
+<body>
+
+  <!-- Loading Overlay -->
+  <div id="loadingOverlay" class="loading-overlay active">
+    <div class="spinner"></div>
+    <div class="loading-text">Initializing Urban Air Quality Models & Historical Data...</div>
+  </div>
+
+  <!-- Sidebar Navigation -->
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <div class="brand-icon">💨</div>
+      <div>
+        <div class="brand-title">AeroScope AI</div>
+        <div class="brand-subtitle">Urban AQI & Risk Analyzer</div>
+      </div>
+    </div>
+
+    <nav class="sidebar-nav">
+      <div class="nav-section-title">Navigation Views</div>
+      <a href="#overview" class="nav-item active" data-tab="overview">
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+        <span>City Overview & Risk</span>
+      </a>
+      <a href="#trends" class="nav-item" data-tab="trends">
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 12l3-3 3 3 4-4M8 21l4-4 4 4M3 4h18M4 4h16v12a1 1 0 01-1 1H5a1 1 0 01-1-1V4z"/></svg>
+        <span>Historical Trends</span>
+      </a>
+      <a href="#multicity" class="nav-item" data-tab="multicity">
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg>
+        <span>Multi-City Forecasts</span>
+      </a>
+      <a href="#models" class="nav-item" data-tab="models">
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+        <span>RF vs LSTM Benchmark</span>
+      </a>
+      <a href="#simulator" class="nav-item" data-tab="simulator">
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/></svg>
+        <span>What-If Scenario Studio</span>
+      </a>
+    </nav>
+
+    <!-- Global Controls -->
+    <div class="sidebar-controls">
+      <div class="control-group">
+        <label for="citySelect" class="control-label">Target Urban Center</label>
+        <select id="citySelect" class="select-input">
+          <option value="Delhi">Loading cities...</option>
+        </select>
+      </div>
+
+      <div class="control-group">
+        <label for="startDateInput" class="control-label">Start Date</label>
+        <input type="date" id="startDateInput" class="date-input">
+      </div>
+
+      <div class="control-group">
+        <label for="endDateInput" class="control-label">End Date</label>
+        <input type="date" id="endDateInput" class="date-input">
+      </div>
+
+      <div style="display: flex; gap: 8px; margin-top: 10px;">
+        <button id="applyDateBtn" class="btn btn-primary" style="flex: 1; padding: 6px 10px; font-size: 12px;">Apply Filter</button>
+        <button id="resetDateBtn" class="btn btn-secondary" style="padding: 6px 10px; font-size: 12px;">Reset</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main Wrapper -->
+  <div class="main-wrapper">
+    
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <div class="disclaimer-badge">
+          <span>⚠️</span>
+          <span>Historical Archive (2015 – 2020) • Not Live Telemetry</span>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <div id="systemStatus" class="status-pill">
+          <span class="status-dot"></span>
+          <span>Checking API...</span>
+        </div>
+        <button id="exportCurrentCsvBtn" class="btn btn-secondary">
+          <svg style="width: 14px; height: 14px;" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+          <span>Export City CSV</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Content Body -->
+    <main class="content-body">
+
+      <!-- SECTION 1: OVERVIEW & CITY PROFILE -->
+      <section id="overview" class="view-section active">
+        <div class="section-header">
+          <h1 id="activeCityHeader" class="section-title">City Air Quality Profile</h1>
+          <p id="activeDateSubheader" class="section-desc">Historical baseline reading & next-day predictive analysis.</p>
+        </div>
+
+        <div class="alert-banner">
+          <div style="font-size: 20px;">🛡️</div>
+          <div class="alert-banner-text">
+            <strong>Standardized Model Prediction Engine:</strong> Next-day forecasts are synthesized using dual trained models: 
+            a 100-tree <strong>Random Forest Regressor</strong> ($R^2=77.6\%$) and a 7-layer <strong>Stacked LSTM Neural Network</strong> ($R^2=78.3\%$) 
+            trained over 29,323 supervised records with standard CPCB breakpoints.
+          </div>
+        </div>
+
+        <!-- 6 Primary KPI Cards -->
+        <div class="grid-6">
+          <!-- Card 1: Current PM2.5 -->
+          <div class="glass-card kpi-card">
+            <div class="kpi-title">
+              <span>Current PM2.5</span>
+              <span style="color: var(--accent-blue)">● Day T</span>
+            </div>
+            <div class="kpi-value-row">
+              <span id="kpiCurrentPm25" class="kpi-value">--</span>
+              <span class="kpi-unit">µg/m³</span>
+            </div>
+            <span class="kpi-badge" style="background: #e0f2fe; color: #0284c7; border: 1px solid #bae6fd;">Last Recorded Day</span>
+          </div>
+
+          <!-- Card 2: Current AQI -->
+          <div class="glass-card kpi-card">
+            <div class="kpi-title">
+              <span>Current AQI</span>
+              <span style="color: var(--accent-amber)">● CPCB Index</span>
+            </div>
+            <div class="kpi-value-row">
+              <span id="kpiCurrentAqi" class="kpi-value">--</span>
+              <span class="kpi-unit">Index</span>
+            </div>
+            <span id="kpiCurrentAqiBadge" class="kpi-badge">Moderate</span>
+          </div>
+
+          <!-- Card 3: RF Forecast -->
+          <div class="glass-card kpi-card" style="border-color: #7dd3fc;">
+            <div class="kpi-title">
+              <span>RF Next-Day PM2.5</span>
+              <span style="color: #0284c7">● Day T+1</span>
+            </div>
+            <div class="kpi-value-row">
+              <span id="kpiRfPm25" class="kpi-value" style="color: #0284c7;">--</span>
+              <span class="kpi-unit">µg/m³</span>
+            </div>
+            <div style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap;">
+              <span id="kpiRfBadge" class="kpi-badge">--</span>
+              <span id="kpiRfDelta" style="font-size: 11px; font-weight: 600;">--</span>
+            </div>
+          </div>
+
+          <!-- Card 4: LSTM Forecast -->
+          <div class="glass-card kpi-card" style="border-color: #38bdf8;">
+            <div class="kpi-title">
+              <span>LSTM Next-Day PM2.5</span>
+              <span style="color: #0ea5e9">● Day T+1</span>
+            </div>
+            <div class="kpi-value-row">
+              <span id="kpiLstmPm25" class="kpi-value" style="color: #0ea5e9;">--</span>
+              <span class="kpi-unit">µg/m³</span>
+            </div>
+            <div style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap;">
+              <span id="kpiLstmBadge" class="kpi-badge">--</span>
+              <span id="kpiLstmDelta" style="font-size: 11px; font-weight: 600;">--</span>
+            </div>
+          </div>
+
+          <!-- Card 5: Model Consensus -->
+          <div class="glass-card kpi-card">
+            <div class="kpi-title">
+              <span>Model Consensus</span>
+              <span style="color: #0284c7">● Ensemble</span>
+            </div>
+            <div class="kpi-value-row">
+              <span id="kpiEnsemblePm25" class="kpi-value">--</span>
+              <span class="kpi-unit">µg/m³</span>
+            </div>
+            <span id="kpiEnsembleDiff" style="font-size: 11px; color: var(--text-muted); margin-top: 8px;">Agreement spread</span>
+          </div>
+
+          <!-- Card 6: Health Advisory -->
+          <div class="glass-card kpi-card" style="grid-column: span 1;">
+            <div class="kpi-title">
+              <span>Health Advisory</span>
+              <span id="healthRiskBadge" class="kpi-badge" style="margin-top: 0;">Risk</span>
+            </div>
+            <p id="healthAdvisoryText" style="font-size: 12px; color: #334155; margin-top: 10px; line-height: 1.4;">
+              Loading advisory...
+            </p>
+          </div>
+        </div>
+
+        <!-- 7-Day Lookback Sequence & Multi-Pollutant Grid -->
+        <div class="grid-2">
+          <!-- Lookback Sequence -->
+          <div class="glass-card">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
+              <h2 style="font-size: 15px; font-weight: 700;">LSTM 7-Day Lookback Window (Input Matrix)</h2>
+              <span style="font-size: 11px; color: var(--text-muted);">Exact 7 Consecutive Timesteps</span>
+            </div>
+            <div class="data-table-container">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Timestep & Date</th>
+                    <th>PM2.5</th>
+                    <th>AQI</th>
+                    <th>CPCB Category</th>
+                  </tr>
+                </thead>
+                <tbody id="lookbackTableBody">
+                  <tr><td colspan="4" style="text-align: center; color: var(--text-muted);">Loading sequence...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Multi-Pollutants Observation -->
+          <div class="glass-card">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
+              <h2 style="font-size: 15px; font-weight: 700;">Multi-Pollutant Readings (Baseline Day)</h2>
+              <span style="font-size: 11px; color: var(--text-muted);">Atmospheric Sensor Parameters</span>
+            </div>
+            <div class="pollutant-chips">
+              <div class="pollutant-chip"><div class="chip-name">Nitric Oxide (NO)</div><div id="chipNO" class="chip-val">--</div></div>
+              <div class="pollutant-chip"><div class="chip-name">Nitrogen Dioxide (NO2)</div><div id="chipNO2" class="chip-val">--</div></div>
+              <div class="pollutant-chip"><div class="chip-name">Total Nitrogen (NOx)</div><div id="chipNOx" class="chip-val">--</div></div>
+              <div class="pollutant-chip"><div class="chip-name">Carbon Monoxide (CO)</div><div id="chipCO" class="chip-val">--</div></div>
+              <div class="pollutant-chip"><div class="chip-name">Sulfur Dioxide (SO2)</div><div id="chipSO2" class="chip-val">--</div></div>
+              <div class="pollutant-chip"><div class="chip-name">Ozone (O3)</div><div id="chipO3" class="chip-val">--</div></div>
+              <div class="pollutant-chip"><div class="chip-name">Benzene</div><div id="chipBenzene" class="chip-val">--</div></div>
+              <div class="pollutant-chip"><div class="chip-name">Toluene</div><div id="chipToluene" class="chip-val">--</div></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 2: HISTORICAL TRENDS -->
+      <section id="trends" class="view-section">
+        <div class="section-header">
+          <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
+            <div>
+              <h1 class="section-title">Historical Air Quality Trajectory</h1>
+              <p class="section-desc">Multi-year daily time-series analysis and atmospheric pollutant trends.</p>
+            </div>
+            <div style="display: flex; gap: 6px;">
+              <button class="btn btn-secondary btn-preset" data-days="30">Last 30 Days</button>
+              <button class="btn btn-secondary btn-preset" data-days="180">6 Months</button>
+              <button class="btn btn-secondary btn-preset" data-days="365">1 Year</button>
+              <button class="btn btn-secondary btn-preset" data-days="2000">Full History</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="glass-card" style="margin-bottom: 24px;">
+          <h2 style="font-size: 15px; font-weight: 700; margin-bottom: 16px;">PM2.5 Daily Levels vs 7-Day Rolling Trend & AQI</h2>
+          <div style="position: relative; height: 380px;">
+            <canvas id="historicalChart"></canvas>
+          </div>
+        </div>
+
+        <div class="glass-card">
+          <h2 style="font-size: 15px; font-weight: 700; margin-bottom: 16px;">Associated Atmospheric Pollutants (NO2, SO2, O3, CO)</h2>
+          <div style="position: relative; height: 320px;">
+            <canvas id="pollutantChart"></canvas>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 3: MULTI-CITY FORECASTS -->
+      <section id="multicity" class="view-section">
+        <div class="section-header">
+          <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
+            <div>
+              <h1 class="section-title">Pan-India Next-Day PM2.5 Forecast Matrix</h1>
+              <p class="section-desc">Comparative tomorrow PM2.5 predictions and risk stratification across 26 major cities.</p>
+            </div>
+            <button id="exportForecastCsvBtn" class="btn btn-primary">
+              <svg style="width: 14px; height: 14px;" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+              <span>Download Forecast CSV</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="glass-card" style="margin-bottom: 24px;">
+          <h2 style="font-size: 15px; font-weight: 700; margin-bottom: 16px;">Next-Day PM2.5 Predictions: Current vs Random Forest vs LSTM</h2>
+          <div style="position: relative; height: 380px;">
+            <canvas id="multiCityChart"></canvas>
+          </div>
+        </div>
+
+        <div class="glass-card">
+          <h2 style="font-size: 15px; font-weight: 700; margin-bottom: 14px;">All 26 Cities Predictive Comparison Table</h2>
+          <div class="data-table-container">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>City</th>
+                  <th>Current PM2.5</th>
+                  <th>RF Pred PM2.5</th>
+                  <th>RF AQI & Risk</th>
+                  <th>LSTM Pred PM2.5</th>
+                  <th>LSTM Category</th>
+                  <th>Ensemble Avg</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="multiCityTableBody">
+                <tr><td colspan="8" style="text-align: center; color: var(--text-muted);">Loading forecasts...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 4: MODEL BENCHMARKS & FEATURE IMPORTANCE -->
+      <section id="models" class="view-section">
+        <div class="section-header">
+          <h1 class="section-title">Model Architecture & Fair Benchmark Evaluation</h1>
+          <p class="section-desc">Empirical comparison on 9,202 test records and Random Forest feature weighting.</p>
+        </div>
+
+        <!-- Metric Summary Cards -->
+        <div class="grid-2">
+          <!-- RF Metric Card -->
+          <div class="glass-card" style="border-left: 4px solid var(--accent-blue);">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+              <h2 style="font-size: 16px; font-weight: 700; color: #0284c7;">Random Forest Regressor</h2>
+              <span class="kpi-badge" style="background: #e0f2fe; color: #0284c7; border: 1px solid #bae6fd;">100 Estimators • Max Depth 15</span>
+            </div>
+            <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 16px;">
+              <div>
+                <div style="font-size: 11px; color: var(--text-muted);">MAE Error</div>
+                <div id="metricRfMae" style="font-size: 22px; font-weight: 700;">12.06</div>
+              </div>
+              <div>
+                <div style="font-size: 11px; color: var(--text-muted);">RMSE Error</div>
+                <div id="metricRfRmse" style="font-size: 22px; font-weight: 700;">19.96</div>
+              </div>
+              <div>
+                <div style="font-size: 11px; color: var(--text-muted);">R² Score</div>
+                <div id="metricRfR2" style="font-size: 22px; font-weight: 700; color: #059669;">77.55%</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- LSTM Metric Card -->
+          <div class="glass-card" style="border-left: 4px solid var(--accent-cyan);">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+              <h2 style="font-size: 16px; font-weight: 700; color: #0284c7;">Stacked LSTM Neural Network</h2>
+              <span class="kpi-badge" style="background: #e0f2fe; color: #0284c7; border: 1px solid #bae6fd;">7 Lookback Steps • PyTorch Engine</span>
+            </div>
+            <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 16px;">
+              <div>
+                <div style="font-size: 11px; color: var(--text-muted);">MAE Error</div>
+                <div id="metricLstmMae" style="font-size: 22px; font-weight: 700;">12.20</div>
+              </div>
+              <div>
+                <div style="font-size: 11px; color: var(--text-muted);">RMSE Error</div>
+                <div id="metricLstmRmse" style="font-size: 22px; font-weight: 700;">19.64</div>
+              </div>
+              <div>
+                <div style="font-size: 11px; color: var(--text-muted);">R² Score</div>
+                <div id="metricLstmR2" style="font-size: 22px; font-weight: 700; color: #059669;">78.26%</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <!-- Side-by-side Metrics Chart -->
+          <div class="glass-card">
+            <h2 style="font-size: 15px; font-weight: 700; margin-bottom: 16px;">Fair Model Comparison (9,202 Test Samples)</h2>
+            <div style="position: relative; height: 320px;">
+              <canvas id="metricsRadarChart"></canvas>
+            </div>
+          </div>
+
+          <!-- Feature Importance Chart -->
+          <div class="glass-card">
+            <h2 style="font-size: 15px; font-weight: 700; margin-bottom: 16px;">Random Forest Feature Importance Weights (%)</h2>
+            <div style="position: relative; height: 320px;">
+              <canvas id="featureImportanceChart"></canvas>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 5: WHAT-IF SIMULATOR -->
+      <section id="simulator" class="view-section">
+        <div class="section-header">
+          <h1 class="section-title">What-If Emission Scenario Studio</h1>
+          <p class="section-desc">Simulate atmospheric interventions and environmental shocks to observe predictive risk shifts.</p>
+        </div>
+
+        <div class="grid-2">
+          <div class="glass-card">
+            <h2 style="font-size: 15px; font-weight: 700; margin-bottom: 16px;">Scenario Input Parameters</h2>
+            <form id="simulatorForm" class="simulator-form">
+              <div class="form-group">
+                <label for="simPm25" class="form-label">Current PM2.5 (µg/m³)</label>
+                <input type="number" id="simPm25" class="form-input" value="65" min="0" max="600" step="0.1" required>
+              </div>
+              <div class="form-group">
+                <label for="simCO" class="form-label">Carbon Monoxide CO (mg/m³)</label>
+                <input type="number" id="simCO" class="form-input" value="1.5" min="0" max="50" step="0.1" required>
+              </div>
+              <div class="form-group">
+                <label for="simNO2" class="form-label">Nitrogen Dioxide NO2 (µg/m³)</label>
+                <input type="number" id="simNO2" class="form-input" value="28" min="0" max="300" step="0.1" required>
+              </div>
+              <div class="form-group">
+                <label for="simSO2" class="form-label">Sulfur Dioxide SO2 (µg/m³)</label>
+                <input type="number" id="simSO2" class="form-input" value="14" min="0" max="200" step="0.1" required>
+              </div>
+              <div class="form-group">
+                <label for="simO3" class="form-label">Ozone O3 (µg/m³)</label>
+                <input type="number" id="simO3" class="form-input" value="35" min="0" max="250" step="0.1" required>
+              </div>
+              <div class="form-group" style="justify-content: center;">
+                <label class="form-label">Event Conditions</label>
+                <div style="display: flex; gap: 16px; margin-top: 6px;">
+                  <label style="display: flex; align-items: center; gap: 6px; font-size: 12px; cursor: pointer;">
+                    <input type="checkbox" id="simDiwali"> Diwali Season
+                  </label>
+                  <label style="display: flex; align-items: center; gap: 6px; font-size: 12px; cursor: pointer;">
+                    <input type="checkbox" id="simStubble"> Stubble Burning
+                  </label>
+                </div>
+              </div>
+
+              <div style="grid-column: 1 / -1; margin-top: 12px;">
+                <button type="submit" class="btn btn-primary" style="width: 100%; justify-content: center;">
+                  Execute Dual-Model Scenario Simulation
+                </button>
+              </div>
+            </form>
+          </div>
+
+          <!-- Simulation Output Card -->
+          <div id="simulationResultCard" class="glass-card" style="display: none; border-color: #38bdf8;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+              <h2 style="font-size: 16px; font-weight: 700;">Simulation Outcome</h2>
+              <span id="simCategoryBadge" class="kpi-badge">--</span>
+            </div>
+            
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 20px;">
+              <div style="background: #f0f9ff; border: 1px solid #bae6fd; padding: 14px; border-radius: 8px;">
+                <div style="font-size: 11px; color: var(--text-muted);">RF Predicted PM2.5</div>
+                <div id="simRfVal" style="font-size: 24px; font-weight: 800; color: #0284c7; margin-top: 4px;">--</div>
+              </div>
+              <div style="background: #f0f9ff; border: 1px solid #bae6fd; padding: 14px; border-radius: 8px;">
+                <div style="font-size: 11px; color: var(--text-muted);">LSTM Predicted PM2.5</div>
+                <div id="simLstmVal" style="font-size: 24px; font-weight: 800; color: #0ea5e9; margin-top: 4px;">--</div>
+              </div>
+            </div>
+
+            <div style="background: #ffffff; border: 1px solid var(--border-color); border-radius: 8px; padding: 14px; box-shadow: var(--shadow-sm);">
+              <div style="font-size: 11px; font-weight: 700; color: var(--text-secondary); text-transform: uppercase;">Health Advisory Impact</div>
+              <p id="simAdvisoryText" style="font-size: 13px; color: #334155; margin-top: 6px; line-height: 1.4;">--</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <script src="/static/js/app.js?v=white-sky-blue-clean"></script>
+</body>
+</html>
